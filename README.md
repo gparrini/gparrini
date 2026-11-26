@@ -24,12 +24,19 @@
 <img src="profile/title-destaque.svg" width="100%" alt="02 Projetos em destaque">
 
 <p align="center">
-  <a href="https://github.com/gparrini/consumo-obd"><img src="profile/repo-consumo-obd.svg" width="49%" alt="Consumo OBD: app Android que lê o consumo do carro via OBD-II"></a>
-  <a href="https://github.com/gparrini/unity-endless-runner-dda"><img src="profile/repo-dda.svg" width="49%" alt="Endless Runner DDA: jogo Unity com dificuldade ajustada por IA"></a>
-  <a href="https://github.com/gparrini/rd-busca-senai"><img src="profile/repo-rd-busca.svg" width="49%" alt="RD Busca SENAI: busca dos Recursos Didáticos do SENAI"></a>
-  <a href="https://github.com/gparrini/blog-parrini-dev"><img src="profile/repo-blog.svg" width="49%" alt="Blog parrini.dev: diário técnico feito com Astro"></a>
-  <a href="https://github.com/gparrini/teleprompter-iphone"><img src="profile/repo-teleprompter.svg" width="49%" alt="Teleprompter iPhone: teleprompter com gravação no Safari"></a>
-  <a href="https://github.com/gparrini/parrini.dev"><img src="profile/repo-portfolio.svg" width="49%" alt="parrini.dev: portfólio"></a>
+  <a href="https://github.com/gparrini/consumo-obd"><img src="profile/repo-consumo-obd.svg" width="48%" alt="Consumo OBD: app Android que lê o consumo do carro via OBD-II"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/gparrini/unity-endless-runner-dda"><img src="profile/repo-dda.svg" width="48%" alt="Endless Runner DDA: jogo Unity com dificuldade ajustada por IA"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/gparrini/rd-busca-senai"><img src="profile/repo-rd-busca.svg" width="48%" alt="RD Busca SENAI: busca dos Recursos Didáticos do SENAI"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/gparrini/blog-parrini-dev"><img src="profile/repo-blog.svg" width="48%" alt="Blog parrini.dev: diário técnico feito com Astro"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/gparrini/teleprompter-iphone"><img src="profile/repo-teleprompter.svg" width="48%" alt="Teleprompter iPhone: teleprompter com gravação no Safari"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/gparrini/parrini.dev"><img src="profile/repo-portfolio.svg" width="48%" alt="parrini.dev: portfólio"></a>
 </p>
 
 <br>
@@ -37,12 +44,19 @@
 <img src="profile/title-clientes.svg" width="100%" alt="03 Clientes e sistemas">
 
 <p align="center">
-  <a href="https://iloogdelivery.com.br/"><img src="profile/project-iloog.svg" width="49%" alt="iLoog Delivery: site de delivery"></a>
-  <a href="https://bio-skull.vercel.app/"><img src="profile/project-skull.svg" width="49%" alt="Skull Multimarcas: catálogo integrado ao Maqplan e biolink"></a>
-  <a href="https://www.instagram.com/p/DXXJeWHAOM2/"><img src="profile/project-mecanica.svg" width="49%" alt="Mecânica S.A: sistema de gestão para oficina"></a>
-  <a href="https://gparrini.github.io/parrini.dev/"><img src="profile/project-senai.svg" width="49%" alt="Contratos SENAI: sistema web de gestão de contratos"></a>
-  <a href="https://bolao26-psi.vercel.app/"><img src="profile/project-bolao.svg" width="49%" alt="Bolão 2026: web app PWA"></a>
-  <a href="https://ufg-calendar.vercel.app/"><img src="profile/project-ufg-calendar.svg" width="49%" alt="UFG Calendar: PWA de agenda acadêmica"></a>
+  <a href="https://iloogdelivery.com.br/"><img src="profile/project-iloog.svg" width="48%" alt="iLoog Delivery: site de delivery"></a>
+  &nbsp;&nbsp;
+  <a href="https://bio-skull.vercel.app/"><img src="profile/project-skull.svg" width="48%" alt="Skull Multimarcas: catálogo integrado ao Maqplan e biolink"></a>
+</p>
+<p align="center">
+  <a href="https://www.instagram.com/p/DXXJeWHAOM2/"><img src="profile/project-mecanica.svg" width="48%" alt="Mecânica S.A: sistema de gestão para oficina"></a>
+  &nbsp;&nbsp;
+  <a href="https://gparrini.github.io/parrini.dev/"><img src="profile/project-senai.svg" width="48%" alt="Contratos SENAI: sistema web de gestão de contratos"></a>
+</p>
+<p align="center">
+  <a href="https://bolao26-psi.vercel.app/"><img src="profile/project-bolao.svg" width="48%" alt="Bolão 2026: web app PWA"></a>
+  &nbsp;&nbsp;
+  <a href="https://ufg-calendar.vercel.app/"><img src="profile/project-ufg-calendar.svg" width="48%" alt="UFG Calendar: PWA de agenda acadêmica"></a>
 </p>
 
 <br>
@@ -50,8 +64,9 @@
 <img src="profile/title-pesquisa.svg" width="100%" alt="04 Pesquisa e conquistas">
 
 <p align="center">
-  <a href="https://parrinidevblog.vercel.app/ic"><img src="profile/project-ic.svg" width="49%" alt="Iniciação Científica: gamificação adaptativa com IA"></a>
-  <a href="https://github.com/dutra-felipe/krilltech"><img src="profile/project-hackathon.svg" width="49%" alt="Hackathon PMI-DF: 2º lugar com o Krill Radar"></a>
+  <a href="https://parrinidevblog.vercel.app/ic"><img src="profile/project-ic.svg" width="48%" alt="Iniciação Científica: gamificação adaptativa com IA"></a>
+  &nbsp;&nbsp;
+  <a href="https://github.com/dutra-felipe/krilltech"><img src="profile/project-hackathon.svg" width="48%" alt="Hackathon PMI-DF: 2º lugar com o Krill Radar"></a>
 </p>
 
 <br>

@@ -58,7 +58,7 @@
 
 <img src="profile/title-construcao.svg" width="100%" alt="05 Em construção">
 
-<img src="profile/wip.svg" width="100%" alt="Em construção (privados): DevCanvas, CRM parrini.dev, Repasses Escolares e Garimpo">
+<img src="profile/wip.svg" width="100%" alt="Em construção (privados): DevCanvas, CRM parrini.dev, Repasses Escolares, Garimpo e Bola Cheia">
 
 <br><br>
 
@@ -77,7 +77,7 @@
   <img src="profile/langs.svg" width="49%" alt="Linguagens mais usadas">
 </p>
 <p align="center">
-  <img src="profile/heatmap.svg" width="100%" alt="Contribuições no último ano">
+  <img src="profile/contrib-3d.svg" width="100%" alt="Cidade 3D de contribuições: cada prédio é um dia do último ano">
 </p>
 
 <br>

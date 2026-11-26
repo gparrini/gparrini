@@ -1,7 +1,7 @@
 """Gera os SVGs do README de perfil no visual do parrini.dev.
 
     python scripts/build.py            # tudo (cards estáticos + atividade)
-    python scripts/build.py metrics    # só stats.svg, langs.svg e heatmap.svg
+    python scripts/build.py metrics    # só stats.svg, langs.svg e contrib-3d.svg
 
 A parte de atividade consulta o GitHub com `gh api graphql`. Na Action, o
 token vem do secret METRICS_TOKEN (precisa ler repositórios privados).
@@ -265,12 +265,16 @@ def wip():
         ("CRM parrini.dev", "Prospecção, CRM e gestão de projetos do estúdio", "TypeScript · Supabase"),
         ("Repasses Escolares", "Previsão de repasses da alimentação escolar", "React · Supabase"),
         ("Garimpo", "Descoberta de produtos com experiência de swipe", "TypeScript"),
+        ("Bola Cheia", "Agendamento de quadras: reservas, agenda e painel do dono", "HTML · Protótipo"),
     ]
-    w, h = 880, 250
+    w = 880
+    h = 40 + ((len(items) + 1) // 2) * 92 + 26
     css = font_css()
     rows = ""
     for i, (n, d, s) in enumerate(items):
         x = 32 + (i % 2) * 424
+        if i == len(items) - 1 and len(items) % 2:
+            x = 244  # último card sozinho fica centralizado
         y = 40 + (i // 2) * 92
         rows += (f'<rect x="{x}" y="{y}" width="392" height="76" rx="16" fill="rgba(0,0,0,0.04)" stroke="rgba(0,0,0,0.07)"/>'
                  f'<text x="{x + 18}" y="{y + 28}" class="s" font-size="15.5" font-weight="700" fill="{TEXT_DARK}">{escape(n)}</text>'
@@ -407,39 +411,75 @@ def langs_svg(m):
     write("langs.svg", svg(w, h, body, css, "Linguagens mais usadas: " + ", ".join(n for n, _ in top)))
 
 
-def heatmap_svg(m):
+
+def city_svg(m):
+    """Contribuições como uma cidade isométrica: cada dia é um prédio."""
     weeks = m["weeks"][-53:]
-    cell, gap = 12, 3
-    w = 48 + len(weeks) * (cell + gap) + 24
-    w = max(w, 880)
-    h = 210
-    css = font_css() + "rect.c{animation:in .6s ease-out both}@keyframes in{from{opacity:0}}"
-    levels = ["#232330", "#5a2e0f", "#8f430a", "#c45604", ORANGE]
-    mx = max((d["contributionCount"] for wk in weeks for d in wk["contributionDays"]), default=1) or 1
-    ox = (w - len(weeks) * (cell + gap) + gap) / 2
-    cells, months, last_month = "", "", None
-    nomes = "jan fev mar abr mai jun jul ago set out nov dez".split()
-    for wi, wk in enumerate(weeks):
-        for d in wk["contributionDays"]:
-            dow = date.fromisoformat(d["date"]).isoweekday() % 7
-            c = d["contributionCount"]
-            lvl = 0 if c == 0 else min(4, 1 + int(3 * c / mx + 0.25))
-            cells += (f'<rect class="c" x="{ox + wi * (cell + gap):.1f}" y="{62 + dow * (cell + gap)}" width="{cell}" height="{cell}" '
-                      f'rx="3" fill="{levels[lvl]}" style="animation-delay:{wi * 5}ms"><title>{d["date"]}: {c}</title></rect>')
-        mth = date.fromisoformat(wk["contributionDays"][0]["date"]).month
-        if mth != last_month and wi < len(weeks) - 2:
-            months += f'<text x="{ox + wi * (cell + gap):.1f}" y="54" class="s" font-size="11" fill="{MUTED}">{nomes[mth - 1]}</text>'
-            last_month = mth
-    legend = "".join(f'<rect x="{w - 130 + i * 16}" y="{h - 28}" width="12" height="12" rx="3" fill="{c}"/>' for i, c in enumerate(levels))
+    days = [(wi, date.fromisoformat(d["date"]).isoweekday() % 7, d["contributionCount"], d["date"])
+            for wi, wk in enumerate(weeks) for d in wk["contributionDays"]]
+    counts = [c for *_, c, _ in days]
+    mx = max(counts, default=1) or 1
+    # maior sequência e melhor dia
+    best = streak = cur = 0
+    for c in counts:
+        cur = cur + 1 if c else 0
+        best = max(best, cur)
+    # hoje ainda sem contribuição não quebra a sequência atual
+    tail = counts[:-1] if counts and counts[-1] == 0 else counts
+    streak = 0
+    for c in reversed(tail):
+        if not c:
+            break
+        streak += 1
+    top_day = max(days, key=lambda d: d[2]) if days else None
+
+    w, h = 880, 400
+    WX, WY = 12.0, 2.5     # passo de uma semana na tela
+    DX, DY = -7.2, 5.4     # passo de um dia na tela
+    tile = 0.78            # fração do lote ocupada pelo prédio
+    ox = (w - (len(weeks) * WX + 7 * -DX)) / 2 + 7 * -DX
+    oy = 138
+    pt = lambda u, v: (ox + u * WX + v * DX, oy + u * WY + v * DY)
+    # (topo, face +semana, face +dia) por nível
+    tones = [("#2a2a38", "#1f1f2a", "#191922"), ("#7a3a10", "#5e2c0c", "#4a2209"),
+             ("#b04f08", "#8a3e06", "#6c3005"), ("#e06200", "#b04d00", "#8a3c00"),
+             ("#ff8a2a", "#f06a00", "#c25500")]
+    css = font_css() + (".b{animation:up .9s cubic-bezier(.2,.8,.2,1) both}"
+                        "@keyframes up{from{transform:translateY(14px);opacity:0}}")
+    blds = ""
+    for wi, dow, c, d in sorted(days, key=lambda t: (t[0] + t[1], t[1])):
+        lvl = 0 if c == 0 else min(4, 1 + int(3 * c / mx + 0.25))
+        H = 1.6 if c == 0 else 4 + 84 * (c / mx) ** 0.75
+        pad = (1 - tile) / 2
+        u0, u1, v0, v1 = wi + pad, wi + 1 - pad, dow + pad, dow + 1 - pad
+        a, b, cc, dd = pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)
+        up = lambda p: (p[0], p[1] - H)
+        poly = lambda ps, f: '<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in ps) + f'" fill="{f}"/>'
+        t, fw, fd = tones[lvl]
+        g = (poly([b, cc, up(cc), up(b)], fw) +          # face voltada para +semana
+             poly([dd, cc, up(cc), up(dd)], fd) +        # face voltada para +dia
+             poly([up(a), up(b), up(cc), up(dd)], t))    # telhado
+        delay = f' style="animation-delay:{wi * 14}ms"' if c else ""
+        blds += f'<g class="b"{delay}><title>{d}: {c}</title>{g}</g>'
+
+    def stat(x, label, value):
+        return (f'<text x="{x}" y="{h - 46}" class="d" font-size="30" fill="#fff">{value}</text>'
+                f'<text x="{x}" y="{h - 26}" class="s" font-size="11.5" fill="{MUTED}">{label}</text>')
+    fmt = lambda n: f"{n:,}".replace(",", ".")
+    stats = (stat(24, "contribuições no último ano", f'<tspan fill="{ORANGE}">{fmt(m["total"])}</tspan>') +
+             stat(250, "maior sequência (dias)", best) +
+             stat(430, "sequência atual (dias)", streak))
+    if top_day:
+        dd_, mm_ = top_day[3][8:], top_day[3][5:7]
+        stats += stat(610, f"melhor dia ({dd_}/{mm_})", top_day[2])
     body = f"""
     <rect width="{w}" height="{h}" rx="22" fill="{DARK}"/>
-    <text x="24" y="36" class="d" font-size="28" fill="#fff" letter-spacing=".5">CONTRIBUIÇÕES · <tspan fill="{ORANGE}">{m['total']:,}</tspan> NO ÚLTIMO ANO</text>
-    {months}{cells}
-    <text x="{w - 138}" y="{h - 18}" text-anchor="end" class="s" font-size="11" fill="{MUTED}">menos</text>
-    {legend}
-    <text x="{w - 46}" y="{h - 18}" class="s" font-size="11" fill="{MUTED}">mais</text>
-    """.replace(f"{m['total']:,}", f"{m['total']:,}".replace(",", "."))
-    write("heatmap.svg", svg(w, h, body, css, f"{m['total']} contribuições no último ano"))
+    <text x="24" y="40" class="d" font-size="28" fill="#fff" letter-spacing=".5">CIDADE DE <tspan fill="{ORANGE}">COMMITS</tspan></text>
+    <text x="{w - 24}" y="40" text-anchor="end" class="s" font-size="11.5" fill="{MUTED}">cada prédio é um dia · inclui repositórios privados</text>
+    {blds}
+    {stats}
+    """
+    write("contrib-3d.svg", svg(w, h, body, css, f"Cidade 3D de contribuições: {m['total']} no último ano"))
 
 
 # ───────────────────────── main ─────────────────────────
@@ -486,4 +526,4 @@ if __name__ == "__main__":
         about(metrics["total"])
     stats_svg(metrics)
     langs_svg(metrics)
-    heatmap_svg(metrics)
+    city_svg(metrics)

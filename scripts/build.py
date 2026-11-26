@@ -5,6 +5,7 @@
 
 A parte de atividade consulta o GitHub com `gh api graphql`. Na Action, o
 token vem do secret METRICS_TOKEN (precisa ler repositórios privados).
+Na Action (.github/workflows/metrics.yml) isso roda todo dia às 03:00.
 Só usa a biblioteca padrão.
 """
 import base64

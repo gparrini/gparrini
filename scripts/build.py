@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import zlib
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -445,9 +446,38 @@ def city_svg(m):
     tones = [("#2a2a38", "#1f1f2a", "#191922"), ("#7a3a10", "#5e2c0c", "#4a2209"),
              ("#b04f08", "#8a3e06", "#6c3005"), ("#e06200", "#b04d00", "#8a3c00"),
              ("#ff8a2a", "#f06a00", "#c25500")]
-    css = font_css() + (".b{animation:up .9s cubic-bezier(.2,.8,.2,1) both}"
-                        "@keyframes up{from{transform:translateY(14px);opacity:0}}")
+    css = font_css() + (".fly{animation:fly 16s linear infinite}@keyframes fly{to{transform:translate(1150px,%.1fpx)}}"
+                        ".bob{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%%{transform:translateY(-3px)}}"
+                        ".b{animation:up .9s cubic-bezier(.2,.8,.2,1) both}"
+                        "@keyframes up{from{transform:translateY(14px);opacity:0}}") % (1150 * WY / WX)
     blds = ""
+
+    def windows(day, H, u0, u1, v0, v1):
+        """Janelinhas nas duas fachadas visíveis; algumas acesas, outras apagadas."""
+        if H < 12:
+            return ""
+        lit, off = [], []
+        def quad(fn, s0, s1, z0, z1):
+            ps = [fn(s0), fn(s1)]
+            return ("M" + " L".join(f"{x:.1f},{y - z:.1f}" for (x, y), z in
+                    [(ps[0], z0), (ps[1], z0), (ps[1], z1), (ps[0], z1)]) + "Z")
+        faces = [(lambda t: pt(u1, v0 + t * (v1 - v0)), [(0.3, 0.7)]),            # fachada +semana
+                 (lambda t: pt(u0 + t * (u1 - u0), v1), [(0.16, 0.42), (0.58, 0.84)])]  # fachada +dia
+        z = 5.0
+        floor = 0
+        while z + 3 < H - 3:
+            for fi, (fn, cols) in enumerate(faces):
+                for ci, (s0, s1) in enumerate(cols):
+                    on = zlib.crc32(f"{day}{floor}{fi}{ci}".encode()) % 100 < 55
+                    (lit if on else off).append(quad(fn, s0, s1, z, z + 2.8))
+            z += 6.5
+            floor += 1
+        out = ""
+        if off:
+            out += f'<path d="{"".join(off)}" fill="#000" fill-opacity=".28"/>'
+        if lit:
+            out += f'<path d="{"".join(lit)}" fill="#ffd98a" fill-opacity=".9"/>'
+        return out
     for wi, dow, c, d in sorted(days, key=lambda t: (t[0] + t[1], t[1])):
         lvl = 0 if c == 0 else min(4, 1 + int(3 * c / mx + 0.25))
         H = 1.6 if c == 0 else 4 + 84 * (c / mx) ** 0.75
@@ -460,8 +490,11 @@ def city_svg(m):
         g = (poly([b, cc, up(cc), up(b)], fw) +          # face voltada para +semana
              poly([dd, cc, up(cc), up(dd)], fd) +        # face voltada para +dia
              poly([up(a), up(b), up(cc), up(dd)], t))    # telhado
+        g += windows(d, H, u0, u1, v0, v1)
         delay = f' style="animation-delay:{wi * 14}ms"' if c else ""
         blds += f'<g class="b"{delay}><title>{d}: {c}</title>{g}</g>'
+
+    plane, shadow = plane_svg(pt, WX, WY, DX, DY, oy, w)
 
     def stat(x, label, value):
         return (f'<text x="{x}" y="{h - 46}" class="d" font-size="30" fill="#fff">{value}</text>'
@@ -477,10 +510,72 @@ def city_svg(m):
     <rect width="{w}" height="{h}" rx="22" fill="{DARK}"/>
     <text x="24" y="40" class="d" font-size="28" fill="#fff" letter-spacing=".5">CIDADE DE <tspan fill="{ORANGE}">COMMITS</tspan></text>
     <text x="{w - 24}" y="40" text-anchor="end" class="s" font-size="11.5" fill="{MUTED}">cada prédio é um dia · inclui repositórios privados</text>
+    {shadow}
     {blds}
+    {plane}
     {stats}
     """
     write("contrib-3d.svg", svg(w, h, body, css, f"Cidade 3D de contribuições: {m['total']} no último ano"))
+
+
+def plane_svg(pt, WX, WY, DX, DY, oy, w):
+    """Aviãozinho de voxels (pixel art isométrica) sobrevoando a cidade.
+
+    Voa ao longo do eixo das semanas, acima do prédio mais alto, e projeta
+    uma sombra no chão que acompanha o mesmo movimento."""
+    import math
+    k = 4.0  # tamanho do voxel em px
+    lu, lv = math.hypot(WX, WY), math.hypot(DX, DY)
+    eu, ev = (WX / lu * k, WY / lu * k), (DX / lv * k, DY / lv * k)
+    P = lambda u, v, z: (u * eu[0] + v * ev[0], u * eu[1] + v * ev[1] - z * k)
+    body, wing, glass, dark = "#ececf2", ORANGE, "#7cc4ff", "#3a3a48"
+    vox = {}
+    for u in range(0, 9):
+        vox[(u, 0, 0)] = body                      # fuselagem
+    for u in range(1, 8):
+        vox[(u, 0, 1)] = body
+    vox[(9, 0, 0)] = dark                          # nariz / hélice
+    vox[(9, 0, 1)] = dark
+    vox[(6, 0, 2)] = glass                         # cabine
+    vox[(5, 0, 2)] = glass
+    for v in range(-5, 6):
+        vox[(4, v, 0)] = wing                      # asas
+        vox[(5, v, 0)] = wing
+    for v in range(-2, 3):
+        vox[(0, v, 1)] = wing                      # estabilizador
+    vox[(0, 0, 2)] = wing                          # leme
+    vox[(0, 0, 3)] = wing
+    vox[(1, 0, 2)] = body
+
+    def shade(hexc, f):
+        r, g, b = (int(hexc[i:i + 2], 16) for i in (1, 3, 5))
+        return "#%02x%02x%02x" % tuple(int(x * f) for x in (r, g, b))
+
+    poly = lambda ps, f: ('<polygon points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in ps)
+                          + f'" fill="{f}"/>')
+    shapes = ""
+    for (u, v, z), col in sorted(vox.items(), key=lambda t: (t[0][0] + t[0][1] + t[0][2], t[0][2])):
+        a, b, c, d = P(u, v, z + 1), P(u + 1, v, z + 1), P(u + 1, v + 1, z + 1), P(u, v + 1, z + 1)
+        b0, c0, d0 = P(u + 1, v, z), P(u + 1, v + 1, z), P(u, v + 1, z)
+        if (u + 1, v, z) not in vox:
+            shapes += poly([b, c, c0, b0], shade(col, .78))
+        if (u, v + 1, z) not in vox:
+            shapes += poly([d, c, c0, d0], shade(col, .6))
+        if (u, v, z + 1) not in vox:
+            shapes += poly([a, b, c, d], col)
+    # sombra: só o contorno no chão (z = 0), achatada
+    sh = ""
+    for (u, v, z) in {(u, v, 0) for (u, v, _) in vox}:
+        sh += poly([P(u, v, 0), P(u + 1, v, 0), P(u + 1, v + 1, 0), P(u, v + 1, 0)], "#000")
+
+    v_mid, alt = 3.2, 118          # passa no meio da cidade, acima do prédio mais alto
+    u0 = (-90 - pt(0, v_mid)[0]) / WX
+    gx, gy = pt(u0, v_mid)
+    plane = (f'<g transform="translate({gx:.1f},{gy - alt:.1f})"><g class="fly"><g class="bob">'
+             f'{shapes}</g></g></g>')
+    shadow = (f'<g transform="translate({gx:.1f},{gy:.1f})" opacity=".35"><g class="fly">'
+              f'{sh}</g></g>')
+    return plane, shadow
 
 
 # ───────────────────────── main ─────────────────────────

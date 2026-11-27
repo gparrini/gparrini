@@ -611,21 +611,29 @@ def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
                 for j in range(y, y + rh):
                     px[(i, j)] = col.lower()
     spark = "#e49405"
-    DEPTH = 9
+    DEPTH = 12
     # tamanho do voxel: cabe entre o telhado e o título
-    roof_y = pt(u, v)[1] - H
-    k = max(.45, min(1.0, (roof_y - 46) / vh))
+    k = .27  # bem pequeno: um detalhe no telhado (~25 px de altura)
     lu, lv = math.hypot(WX, WY), math.hypot(DX, DY)
     eu, ev = (WX / lu * k, WY / lu * k), (DX / lv * k, DY / lv * k)
     # (x da arte, profundidade, altura) → tela, com os pés (centro) na origem
     cx = vw / 2
     P = lambda x, d, z: ((x - cx) * eu[0] + d * ev[0], (x - cx) * eu[1] + d * ev[1] - z * k)
-    # cores das laterais/topo; o contorno preto ganha cinza para o volume aparecer
     def shade(hexc, f):
         r, g, b = (int(hexc[i:i + 2], 16) for i in (1, 3, 5))
         return "#%02x%02x%02x" % tuple(min(255, int(c * f)) for c in (r, g, b))
-    side = lambda c: "#2b2b33" if c == "#040303" else shade(c, .72)
-    top = lambda c: "#45454f" if c == "#040303" else shade(c, 1.12)
+    outline = "#040303"
+
+    def inner(x, y, dx, dy):
+        """Cor do boneco por trás do contorno: anda para dentro até sair do preto."""
+        c = px.get((x, y))
+        while c == outline:
+            x, y = x + dx, y + dy
+            c = px.get((x, y))
+        return c or "#201f1f"
+    # laterais e topo com as cores do próprio boneco, sombreadas pela perspectiva
+    side = lambda x, y: shade(inner(x, y, -1, 0), .7)
+    top = lambda x, y: shade(inner(x, y, 0, 1), 1.08)
     f, b = DEPTH / 2, -DEPTH / 2   # frente (+dia, para a câmera) e fundo
     q = lambda ps: "M" + "L".join(f"{x:.2f},{y:.2f}" for x, y in ps) + "Z"
 
@@ -639,15 +647,15 @@ def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
             ps = ""
             if (x, y - 1) not in cells:
                 ps += q([P(x, f, z1), P(x + 1, f, z1), P(x + 1, b, z1), P(x, b, z1)])
-                if run_col != top(c):
+                if run_col != top(x, y):
                     out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
-                    run_col, run = top(c), ""
+                    run_col, run = top(x, y), ""
                 run += ps
             if (x + 1, y) not in cells:
                 ps = q([P(x + 1, f, z0), P(x + 1, f, z1), P(x + 1, b, z1), P(x + 1, b, z0)])
-                if run_col != side(c):
+                if run_col != side(x, y):
                     out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
-                    run_col, run = side(c), ""
+                    run_col, run = side(x, y), ""
                 run += ps
         out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
         # frente: trechos horizontais da mesma cor viram um quadrilátero só
@@ -676,12 +684,12 @@ def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
     # prepara (inclina para longe), dá o tapa quando o avião chega e volta
     a, b_, c_, d_ = t - .09, t - .035, t - .005, t + .05
     css = (".k-in{animation:k-in .7s cubic-bezier(.3,1.6,.5,1) 1.3s both}"
-           "@keyframes k-in{from{transform:translateY(-60px);opacity:0}}"
+           "@keyframes k-in{from{transform:translateY(-24px);opacity:0}}"
            ".k-br{animation:k-br 1.4s ease-in-out infinite}"
            "@keyframes k-br{50%{transform:scale(1.03,.97)}}"
            f".k-sw{{animation:k-sw {PLANE_LAP}s ease-in-out infinite}}"
            f"@keyframes k-sw{{0%,{a*100:.1f}%,{d_*100:.1f}%,100%{{transform:rotate(0)}}"
-           f"{b_*100:.1f}%{{transform:rotate(7deg)}}{c_*100:.1f}%{{transform:rotate(-11deg)}}}}"
+           f"{b_*100:.1f}%{{transform:rotate(10deg)}}{c_*100:.1f}%{{transform:rotate(-16deg)}}}}"
            ".k-sp{animation:k-sp 1.4s steps(2) infinite}@keyframes k-sp{50%{opacity:.15}}")
     # sombrinha no telhado
     sh = q([P(cx - 18, f, 0), P(cx + 16, f, 0), P(cx + 16, b, 0), P(cx - 18, b, 0)])

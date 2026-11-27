@@ -618,7 +618,9 @@ def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
     eu, ev = (WX / lu * k, WY / lu * k), (DX / lv * k, DY / lv * k)
     # (x da arte, profundidade, altura) → tela, com os pés (centro) na origem
     cx = vw / 2
-    P = lambda x, d, z: ((x - cx) * eu[0] + d * ev[0], (x - cx) * eu[1] + d * ev[1] - z * k)
+    # olha para +semana (para onde o avião vai): a largura da arte corre no eixo
+    # dos dias (x da arte cresce para −dia) e a profundidade no eixo das semanas
+    P = lambda x, d, z: (d * eu[0] - (x - cx) * ev[0], d * eu[1] - (x - cx) * ev[1] - z * k)
     def shade(hexc, f):
         r, g, b = (int(hexc[i:i + 2], 16) for i in (1, 3, 5))
         return "#%02x%02x%02x" % tuple(min(255, int(c * f)) for c in (r, g, b))
@@ -632,17 +634,17 @@ def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
             c = px.get((x, y))
         return c or "#201f1f"
     # laterais e topo com as cores do próprio boneco, sombreadas pela perspectiva
-    side = lambda x, y: shade(inner(x, y, -1, 0), .7)
+    side = lambda x, y: shade(inner(x, y, 1, 0), .66)
     top = lambda x, y: shade(inner(x, y, 0, 1), 1.08)
-    f, b = DEPTH / 2, -DEPTH / 2   # frente (+dia, para a câmera) e fundo
+    f, b = DEPTH / 2, -DEPTH / 2   # frente (+semana) e costas
     q = lambda ps: "M" + "L".join(f"{x:.2f},{y:.2f}" for x, y in ps) + "Z"
 
     def layer(keep):
         """Paths de um subconjunto dos pixels: laterais e topos primeiro, frente por cima."""
         cells = {p: c for p, c in px.items() if keep(c)}
         out, run_col, run = "", None, ""
-        # laterais e topos, de trás para frente (u + z crescente)
-        for (x, y), c in sorted(cells.items(), key=lambda t: (t[0][0] - t[0][1], -t[0][1])):
+        # laterais e topos, de trás para frente (semana + dia + altura crescente)
+        for (x, y), c in sorted(cells.items(), key=lambda t: (-t[0][0] - t[0][1], -t[0][1])):
             z0, z1 = vh - y - 1, vh - y
             ps = ""
             if (x, y - 1) not in cells:
@@ -651,8 +653,8 @@ def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
                     out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
                     run_col, run = top(x, y), ""
                 run += ps
-            if (x + 1, y) not in cells:
-                ps = q([P(x + 1, f, z0), P(x + 1, f, z1), P(x + 1, b, z1), P(x + 1, b, z0)])
+            if (x - 1, y) not in cells:  # lado esquerdo da arte = lado +dia, visível
+                ps = q([P(x, f, z0), P(x, f, z1), P(x, b, z1), P(x, b, z0)])
                 if run_col != side(x, y):
                     out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
                     run_col, run = side(x, y), ""

@@ -446,10 +446,10 @@ def city_svg(m):
     tones = [("#2a2a38", "#1f1f2a", "#191922"), ("#7a3a10", "#5e2c0c", "#4a2209"),
              ("#b04f08", "#8a3e06", "#6c3005"), ("#e06200", "#b04d00", "#8a3c00"),
              ("#ff8a2a", "#f06a00", "#c25500")]
-    css = font_css() + (".fly{animation:fly 16s linear infinite}@keyframes fly{to{transform:translate(1150px,%.1fpx)}}"
+    css = font_css() + (".fly{animation:fly %ds linear infinite}@keyframes fly{to{transform:translate(%dpx,%.1fpx)}}"
                         ".bob{animation:bob 1.6s ease-in-out infinite}@keyframes bob{50%%{transform:translateY(-3px)}}"
                         ".b{animation:up .9s cubic-bezier(.2,.8,.2,1) both}"
-                        "@keyframes up{from{transform:translateY(14px);opacity:0}}") % (1150 * WY / WX)
+                        "@keyframes up{from{transform:translateY(14px);opacity:0}}") % (PLANE_LAP, PLANE_RUN, PLANE_RUN * WY / WX)
     blds = ""
 
     def windows(day, H, u0, u1, v0, v1):
@@ -493,8 +493,17 @@ def city_svg(m):
         g += windows(d, H, u0, u1, v0, v1)
         delay = f' style="animation-delay:{wi * 14}ms"' if c else ""
         blds += f'<g class="b"{delay}><title>{d}: {c}</title>{g}</g>'
+        if top_day and d == top_day[3] and c:
+            blds += "{kong}"  # o boneco entra logo depois do prédio mais alto
 
-    plane, shadow = plane_svg(pt, WX, WY, DX, DY, oy, w)
+    plane, shadow, plane_x = plane_svg(pt, WX, WY, DX, DY, oy, w)
+    kong, kong_css, kong_front = "", "", False
+    if top_day and top_day[2]:
+        H = 4 + 84
+        kong, kong_css = kong_svg(pt, top_day[0] + .5, top_day[1] + .5, H, WX, WY, DX, DY, plane_x)
+        kong_front = top_day[1] + .5 > PLANE_V  # mais perto da câmera que a rota do avião
+    css += kong_css
+    blds = blds.replace("{kong}", "" if kong_front else kong)
 
     def stat(x, label, value):
         return (f'<text x="{x}" y="{h - 46}" class="d" font-size="30" fill="#fff">{value}</text>'
@@ -513,6 +522,7 @@ def city_svg(m):
     {shadow}
     {blds}
     {plane}
+    {kong if kong_front else ""}
     {stats}
     """
     write("contrib-3d.svg", svg(w, h, body, css, f"Cidade 3D de contribuições: {m['total']} no último ano"))
@@ -568,14 +578,117 @@ def plane_svg(pt, WX, WY, DX, DY, oy, w):
     for (u, v, z) in {(u, v, 0) for (u, v, _) in vox}:
         sh += poly([P(u, v, 0), P(u + 1, v, 0), P(u + 1, v + 1, 0), P(u, v + 1, 0)], "#000")
 
-    v_mid, alt = 3.2, 118          # passa no meio da cidade, acima do prédio mais alto
+    v_mid, alt = PLANE_V, 118         # passa no meio da cidade, acima do prédio mais alto
     u0 = (-90 - pt(0, v_mid)[0]) / WX
     gx, gy = pt(u0, v_mid)
     plane = (f'<g transform="translate({gx:.1f},{gy - alt:.1f})"><g class="fly"><g class="bob">'
              f'{shapes}</g></g></g>')
     shadow = (f'<g transform="translate({gx:.1f},{gy:.1f})" opacity=".35"><g class="fly">'
               f'{sh}</g></g>')
-    return plane, shadow
+    return plane, shadow, gx + 5 * (eu[0] + ev[0])  # x do meio do avião em t=0
+
+
+PLANE_V = 3.2       # faixa (em dias) por onde o avião passa
+PLANE_LAP = 16      # segundos para atravessar a cidade
+PLANE_RUN = 1150    # px percorridos por volta
+
+
+def kong_svg(pt, u, v, H, WX, WY, DX, DY, plane_x):
+    """O bonequinho (assets/img/joinha.svg) em voxels no topo do prédio mais alto.
+
+    Cada pixel da arte vira uma coluna de voxels com DEPTH de profundidade.
+    Fica no telhado feito o King Kong: respira, e quando o avião passa
+    ele se inclina para dar um tapa nele."""
+    import math
+    import re
+    src = (IMG / "joinha.svg").read_text()
+    vw, vh = (int(n) for n in re.search(r'viewBox="0 0 (\d+) (\d+)"', src).groups())
+    px = {}
+    for col, d in re.findall(r'<path fill="(#[0-9a-fA-F]{6})" d="([^"]+)"', src):
+        for x, y, rw, rh in re.findall(r"M(\d+) (\d+)h(\d+)v(\d+)h-\d+z", d):
+            x, y, rw, rh = int(x), int(y), int(rw), int(rh)
+            for i in range(x, x + rw):
+                for j in range(y, y + rh):
+                    px[(i, j)] = col.lower()
+    spark = "#e49405"
+    DEPTH = 9
+    # tamanho do voxel: cabe entre o telhado e o título
+    roof_y = pt(u, v)[1] - H
+    k = max(.45, min(1.0, (roof_y - 46) / vh))
+    lu, lv = math.hypot(WX, WY), math.hypot(DX, DY)
+    eu, ev = (WX / lu * k, WY / lu * k), (DX / lv * k, DY / lv * k)
+    # (x da arte, profundidade, altura) → tela, com os pés (centro) na origem
+    cx = vw / 2
+    P = lambda x, d, z: ((x - cx) * eu[0] + d * ev[0], (x - cx) * eu[1] + d * ev[1] - z * k)
+    # cores das laterais/topo; o contorno preto ganha cinza para o volume aparecer
+    def shade(hexc, f):
+        r, g, b = (int(hexc[i:i + 2], 16) for i in (1, 3, 5))
+        return "#%02x%02x%02x" % tuple(min(255, int(c * f)) for c in (r, g, b))
+    side = lambda c: "#2b2b33" if c == "#040303" else shade(c, .72)
+    top = lambda c: "#45454f" if c == "#040303" else shade(c, 1.12)
+    f, b = DEPTH / 2, -DEPTH / 2   # frente (+dia, para a câmera) e fundo
+    q = lambda ps: "M" + "L".join(f"{x:.2f},{y:.2f}" for x, y in ps) + "Z"
+
+    def layer(keep):
+        """Paths de um subconjunto dos pixels: laterais e topos primeiro, frente por cima."""
+        cells = {p: c for p, c in px.items() if keep(c)}
+        out, run_col, run = "", None, ""
+        # laterais e topos, de trás para frente (u + z crescente)
+        for (x, y), c in sorted(cells.items(), key=lambda t: (t[0][0] - t[0][1], -t[0][1])):
+            z0, z1 = vh - y - 1, vh - y
+            ps = ""
+            if (x, y - 1) not in cells:
+                ps += q([P(x, f, z1), P(x + 1, f, z1), P(x + 1, b, z1), P(x, b, z1)])
+                if run_col != top(c):
+                    out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
+                    run_col, run = top(c), ""
+                run += ps
+            if (x + 1, y) not in cells:
+                ps = q([P(x + 1, f, z0), P(x + 1, f, z1), P(x + 1, b, z1), P(x + 1, b, z0)])
+                if run_col != side(c):
+                    out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
+                    run_col, run = side(c), ""
+                run += ps
+        out += f'<path d="{run}" fill="{run_col}"/>' if run else ""
+        # frente: trechos horizontais da mesma cor viram um quadrilátero só
+        fronts = {}
+        for y in range(vh):
+            x = 0
+            while x < vw:
+                c = cells.get((x, y))
+                if not c:
+                    x += 1
+                    continue
+                x1 = x
+                while cells.get((x1 + 1, y)) == c:
+                    x1 += 1
+                z0, z1 = vh - y - 1, vh - y
+                fronts[c] = fronts.get(c, "") + q([P(x, f, z0), P(x1 + 1, f, z0), P(x1 + 1, f, z1), P(x, f, z1)])
+                x = x1 + 1
+        out += "".join(f'<path d="{d}" fill="{c}"/>' for c, d in fronts.items())
+        return out
+
+    body, sparks = layer(lambda c: c != spark), layer(lambda c: c == spark)
+    gx, gy = pt(u, v)
+    gy -= H
+    # momento em que o avião passa por cima dele (fração da volta)
+    t = min(.9, max(.1, (gx - plane_x) / PLANE_RUN))
+    # prepara (inclina para longe), dá o tapa quando o avião chega e volta
+    a, b_, c_, d_ = t - .09, t - .035, t - .005, t + .05
+    css = (".k-in{animation:k-in .7s cubic-bezier(.3,1.6,.5,1) 1.3s both}"
+           "@keyframes k-in{from{transform:translateY(-60px);opacity:0}}"
+           ".k-br{animation:k-br 1.4s ease-in-out infinite}"
+           "@keyframes k-br{50%{transform:scale(1.03,.97)}}"
+           f".k-sw{{animation:k-sw {PLANE_LAP}s ease-in-out infinite}}"
+           f"@keyframes k-sw{{0%,{a*100:.1f}%,{d_*100:.1f}%,100%{{transform:rotate(0)}}"
+           f"{b_*100:.1f}%{{transform:rotate(7deg)}}{c_*100:.1f}%{{transform:rotate(-11deg)}}}}"
+           ".k-sp{animation:k-sp 1.4s steps(2) infinite}@keyframes k-sp{50%{opacity:.15}}")
+    # sombrinha no telhado
+    sh = q([P(cx - 18, f, 0), P(cx + 16, f, 0), P(cx + 16, b, 0), P(cx - 18, b, 0)])
+    svg_ = (f'<g transform="translate({gx:.1f},{gy:.1f})"><g class="k-in">'
+            f'<path d="{sh}" fill="#000" fill-opacity=".35"/>'
+            f'<g class="k-sw"><g class="k-br">{body}<g class="k-sp">{sparks}</g></g></g></g></g>')
+    return svg_, css
 
 
 # ───────────────────────── main ─────────────────────────

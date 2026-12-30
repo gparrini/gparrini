@@ -24,7 +24,7 @@
 <img src="profile/title-destaque.svg" width="100%" alt="02 Projetos em destaque">
 
 <p align="center">
-  <a href="https://parrinidevblog.vercel.app/posts/projeto-01-display-de-mesa/"><img src="profile/feature-display.svg" width="100%" alt="Display de mesa: um celular velho que virou painel de mesa, ligado ao Notion e ao PC, com case impressa em 3D"></a>
+  <a href="https://github.com/gparrini/display-de-mesa"><img src="profile/feature-display.svg" width="100%" alt="Display de mesa: um celular velho que virou painel de mesa, ligado ao Notion e ao PC, com case impressa em 3D"></a>
 </p>
 
 <p align="center">

@@ -24,6 +24,10 @@
 <img src="profile/title-destaque.svg" width="100%" alt="02 Projetos em destaque">
 
 <p align="center">
+  <a href="https://parrinidevblog.vercel.app/posts/projeto-01-display-de-mesa/"><img src="profile/feature-display.svg" width="100%" alt="Display de mesa: um celular velho que virou painel de mesa, ligado ao Notion e ao PC, com case impressa em 3D"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/gparrini/consumo-obd"><img src="profile/repo-consumo-obd.svg" width="48%" alt="Consumo OBD: app Android que lê o consumo do carro via OBD-II"></a>
   &nbsp;&nbsp;
   <a href="https://github.com/gparrini/unity-endless-runner-dda"><img src="profile/repo-dda.svg" width="48%" alt="Endless Runner DDA: jogo Unity com dificuldade ajustada por IA"></a>

@@ -261,6 +261,27 @@ def project_card(slug, img, name, sub, stack, status, dot_on, label=None):
     write(f"project-{slug}.svg", svg(w, h, body, css, f"{name}: {sub}"))
 
 
+def feature_card(slug, img, name, desc, stack, status, label):
+    """Card largo do projeto mais novo: foto à esquerda, texto à direita."""
+    w, h, pw = 880, 300, 440
+    pic = data_uri(IMG / img)
+    sw = len(status) * 6.8 + 24
+    ch, _ = chips(stack, pw + 32, 248)
+    body = f"""
+    <defs><clipPath id="t"><path d="M0 24a24 24 0 0 1 24-24H{pw}V{h}H24a24 24 0 0 1-24-24z"/></clipPath></defs>
+    <rect width="{w}" height="{h}" rx="24" fill="{DARK}"/>
+    <image x="0" y="0" width="{pw}" height="{h}" href="{pic}" xlink:href="{pic}" clip-path="url(#t)" preserveAspectRatio="xMidYMid slice"/>
+    <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="23.5" fill="none" stroke="rgba(255,255,255,0.06)"/>
+    <rect x="{pw + 32}" y="32" width="{sw}" height="26" rx="13" fill="{ORANGE}"/>
+    <text x="{pw + 32 + sw / 2}" y="49.5" text-anchor="middle" class="s" font-size="12" font-weight="700" fill="#fff">{escape(status)}</text>
+    <text x="{w - 32}" y="49.5" text-anchor="end" class="s" font-size="12" font-weight="600" fill="{MUTED}">{escape(label)}</text>
+    <text x="{pw + 32}" y="112" class="d" font-size="46" fill="#fff" letter-spacing=".5">{escape(name)}</text>
+    {text_lines(wrap(desc, 50)[:5], pw + 32, 142, 21, "s", 14, MUTED)}
+    {ch}
+    """
+    write(f"feature-{slug}.svg", svg(w, h, body, font_css(), f"{name}: {desc}"))
+
+
 def wip():
     items = [
         ("DevCanvas", "Tela infinita de estudos: notas, PDFs e projetos", "React · Firebase"),
@@ -709,6 +730,8 @@ def static(m):
                           ("07", "ATIVIDADE", "atividade"), ("08", "CONTATO", "contato")]:
         title(n, name, slug)
     about(m["total"])
+    feature_card("display", "display.webp", "DISPLAY DE MESA", "Um celular velho que virou painel de mesa: mostra minhas entregas do Notion, marca hábitos, abre programas no PC e recebe os alertas do meu assistente. A case é impressa em 3D.",
+                 ["JavaScript", "Node.js", "Android", "Notion API"], "Novo", "Projeto pessoal")
     repo_card("consumo-obd", "CONSUMO OBD", "App Android para multimídia de carro: lê o consumo via OBD-II ELM327 por Bluetooth, registra abastecimentos e calcula a autonomia.",
               ["Kotlin", "Compose", "Room", "Supabase"], "#A97BFF", "Android")
     repo_card("dda", "ENDLESS RUNNER DDA", "Jogo 2D na Unity cuja dificuldade é ajustada em tempo real por um agente de IA local em Python. Projeto de Iniciação Científica.",
